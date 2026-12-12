@@ -168,6 +168,8 @@ class Design:
         
         (out / f'{self.name}.kicad_sch').write_text(sch, encoding='utf-8')
         
+        _tidy_schematic(out / f'{self.name}.kicad_sch')
+        
         local = []
         for k, s in self.symbols.items():
             if k.startswith(self.libname + ':'):
@@ -180,3 +182,13 @@ class Design:
             w = csv.writer(f); w.writerow(['Reference', 'Value', 'Footprint'])
             w.writerows((p['ref'], p['value'], p['fp']) for p in self.parts if not p['ref'].startswith('#'))
         return len(self.parts), len(self.netlist())
+
+
+def _tidy_schematic(path):
+    """Lay the sheet out for people with the shared tools/schematic/tidy.py (connectivity is unchanged)."""
+    import importlib.util
+    tool = Path(__file__).resolve().parents[2] / 'tools' / 'schematic' / 'tidy.py'
+    spec = importlib.util.spec_from_file_location('solderdemon_sch_tidy', tool)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.tidy(str(path))
